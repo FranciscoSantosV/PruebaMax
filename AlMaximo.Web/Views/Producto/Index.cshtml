@@ -1,0 +1,81 @@
+﻿@model List<AlMaximo.Web.Models.Producto>
+
+@{
+    ViewData["Title"] = "Productos";
+}
+
+<form asp-action="Index" method="get" class="mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label">Clave</label>
+            <input type="text"
+                   name="clave"
+                   class="form-control"
+                   placeholder="Buscar por clave"
+                   value="@ViewBag.ClaveActual" />
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label">Tipo de Producto</label>
+            <select name="tipoProductoId" class="form-select">
+                <option value="">-- Todos --</option>
+                @foreach (var tipo in ViewBag.TiposProducto as List<AlMaximo.Web.Models.TipoProducto>)
+                {
+                    if (ViewBag.TipoSeleccionado == tipo.PK_iTipoProducto)
+                    {
+                        <option value="@tipo.PK_iTipoProducto" selected>@tipo.s_Nombre</option>
+                    }
+                    else
+                    {
+                        <option value="@tipo.PK_iTipoProducto">@tipo.s_Nombre</option>
+                    }
+                }
+            </select>
+        </div>
+
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-50">Buscar</button>
+            <a asp-action="Index" class="btn btn-secondary w-50">Limpiar</a>
+        </div>
+    </div>
+</form>
+
+<h2>Listado de Productos</h2>
+
+<div class="text-end mb-2">
+    <a asp-action="Editar" class="btn btn-primary">Agregar</a>
+</div>
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Editar</th>
+            <th>Clave</th>
+            <th>Nombre</th>
+            <th>Tipo</th>
+            <th>Activo</th>
+            <th>Precio</th>
+            <th>Eliminar</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var producto in Model)
+        {
+            <tr>
+                <td>
+                    <a asp-action="Editar" asp-route-id="@producto.PK_iProducto">✏️</a>
+                </td>
+                <td>@producto.s_Clave</td>
+                <td>@producto.s_Nombre</td>
+                <td>@producto.s_TipoProducto</td>
+                <td>@(producto.b_Activo ? "Sí" : "No")</td>
+                <td>@producto.d_Precio</td>
+                <td>
+                    <a asp-action="Eliminar" asp-route-id="@producto.PK_iProducto"
+                       onclick="return confirm('¿Seguro que deseas eliminar este producto?');"
+                       class="text-danger">✘</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

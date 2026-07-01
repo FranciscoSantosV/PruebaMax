@@ -1,0 +1,59 @@
+﻿@model AlMaximo.Web.Models.ViewModels.LoginViewModel
+
+@{
+    ViewData["Title"] = "Iniciar Sesión";
+    Layout = null; 
+}
+<p style="word-break:break-all; font-size:11px; padding:10px;">@ViewBag.Hash</p>
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AlMaximo - Login</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+</head>
+<body class="bg-light">
+
+    <div class="d-flex justify-content-center align-items-center" style="min-height: 100vh;">
+        <div class="card shadow" style="width: 400px;">
+            <div class="card-header bg-primary text-white text-center py-3">
+                <h4 class="mb-0">AlMaximo Consultoría TI</h4>
+                <small>Sistema de Gestión de Productos</small>
+            </div>
+            <div class="card-body p-4">
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger">
+                        @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        {
+                            <div>@error.ErrorMessage</div>
+                        }
+                    </div>
+                }
+
+                <form asp-action="Login" method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Correo electrónico</label>
+                        <input asp-for="s_Email" class="form-control" placeholder="correo@ejemplo.com" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña</label>
+                        <input asp-for="s_Password" type="password" class="form-control" placeholder="••••••••" />
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Iniciar Sesión</button>
+                    </div>
+                </form>
+
+            </div>
+            <div class="card-footer text-center text-muted small py-2">
+                © 2026 AlMaximo Consultoría TI
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

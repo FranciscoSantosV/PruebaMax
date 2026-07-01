@@ -1,0 +1,336 @@
+﻿@model AlMaximo.Web.Models.ViewModels.ProductoViewModel
+
+@{
+    ViewData["Title"] = Model.Producto.PK_iProducto == 0 ? "Agregar Producto" : "Editar Producto";
+}
+
+<h2>@ViewData["Title"]</h2>
+
+<form asp-action="Guardar" method="post" id="formProducto">
+    <input type="hidden" asp-for="Producto.PK_iProducto" />
+
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <label class="form-label">Clave</label>
+            <input asp-for="Producto.s_Clave" class="form-control" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Nombre</label>
+            <input asp-for="Producto.s_Nombre" class="form-control" required />
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <label class="form-label">Tipo Producto</label>
+            <select asp-for="Producto.FK_iTipoProducto" class="form-select" required>
+                <option value="">-- Selecciona --</option>
+                @foreach (var tipo in Model.CatTipoProducto)
+                {
+                    if (Model.Producto.FK_iTipoProducto == tipo.PK_iTipoProducto)
+                    {
+                        <option value="@tipo.PK_iTipoProducto" selected>@tipo.s_Nombre</option>
+                    }
+                    else
+                    {
+                        <option value="@tipo.PK_iTipoProducto">@tipo.s_Nombre</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Precio</label>
+            <input asp-for="Producto.d_Precio" class="form-control" type="number" step="0.01" />
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <div class="form-check">
+                <input asp-for="Producto.b_Activo" class="form-check-input" type="checkbox" />
+                <label class="form-check-label">Es Activo</label>
+            </div>
+        </div>
+    </div>
+
+    <hr />
+    <h4>Proveedores</h4>
+    <p class="text-muted small">Usa "Agregar Proveedor" para ir armando la lista. Los cambios de proveedores no se guardan hasta que le des clic a "Guardar Producto" al final del formulario.</p>
+
+    <table class="table table-bordered" id="tablaProveedores">
+        <thead>
+            <tr>
+                <th>Editar</th>
+                <th>Proveedor</th>
+                <th>Descripción</th>
+                <th>Clave Producto</th>
+                <th>Costo</th>
+                <th>Eliminar</th>
+            </tr>
+        </thead>
+        <tbody id="bodyProveedores">
+            @if (Model.Proveedores != null && Model.Proveedores.Any())
+            {
+                int i = 0;
+                foreach (var prov in Model.Proveedores)
+                {
+                    <tr data-index="@i"
+                        data-pk="@prov.PK_iProductoProveedor"
+                        data-idproveedor="@prov.FK_iProveedor"
+                        data-nombreproveedor="@prov.s_NombreProveedor"
+                        data-descripcionproveedor="@prov.s_DescripcionProveedor"
+                        data-clave="@prov.s_ClaveProveedor"
+                        data-costo="@prov.d_Costo">
+                        <td>
+                            <a href="#" class="text-primary btn-editar-prov" data-bs-toggle="modal" data-bs-target="#modalProveedor">✏️</a>
+                        </td>
+                        <td>
+                            @prov.s_NombreProveedor
+                            <input type="hidden" name="Proveedores[@i].PK_iProductoProveedor" value="@prov.PK_iProductoProveedor" />
+                            <input type="hidden" name="Proveedores[@i].FK_iProveedor" value="@prov.FK_iProveedor" />
+                            <input type="hidden" name="Proveedores[@i].s_NombreProveedor" value="@prov.s_NombreProveedor" />
+                        </td>
+                        <td class="text-muted small">@prov.s_DescripcionProveedor</td>
+                        <td>
+                            @prov.s_ClaveProveedor
+                            <input type="hidden" name="Proveedores[@i].s_ClaveProveedor" value="@prov.s_ClaveProveedor" />
+                        </td>
+                        <td>
+                            $@prov.d_Costo.ToString("0.00")
+                            <input type="hidden" name="Proveedores[@i].d_Costo" value="@prov.d_Costo" />
+                        </td>
+                        <td>
+                            <a href="#" class="text-danger btn-eliminar-prov">✘</a>
+                        </td>
+                    </tr>
+                    i++;
+                }
+            }
+            else
+            {
+                <tr id="filaVacia">
+                    <td colspan="6" class="text-center text-muted">Sin proveedores agregados</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="text-end mb-3">
+        <button type="button" class="btn btn-outline-primary" id="btnAbrirModalAgregar" data-bs-toggle="modal" data-bs-target="#modalProveedor">
+            Agregar Proveedor
+        </button>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-success">Guardar Producto</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+    </div>
+</form>
+
+<!-- Modal Agregar/Editar Proveedor -->
+<div class="modal fade" id="modalProveedor" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalProveedorTitulo">Agregar Proveedor</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modalEditIndex" value="" />
+                <input type="hidden" id="modalEditPk" value="0" />
+                <div class="mb-3">
+                    <label class="form-label">Proveedor</label>
+                    <select id="modalSelectProveedor" class="form-select">
+                        <option value="" data-descripcion="">-- Selecciona --</option>
+                        @foreach (var prov in Model.CatProveedores)
+                        {
+                            <option value="@prov.PK_iProveedor" data-descripcion="@prov.s_Descripcion">@prov.s_Nombre</option>
+                        }
+                    </select>
+
+                    <label class="form-label">Descripción del Proveedor</label>
+                    <input type="text" id="modalDescripcionProveedor" class="form-control mt-1"
+                           placeholder="Descripción del proveedor" maxlength="255" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Clave Producto</label>
+                    <input type="text" id="modalClaveProd" class="form-control" placeholder="Clave del proveedor" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Costo</label>
+                    <input type="number" id="modalCosto" class="form-control" step="0.01" placeholder="0.00" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnGuardarProveedor">Agregar a la lista</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let contadorProveedores = @((Model.Proveedores != null ? Model.Proveedores.Count : 0));
+
+        // Reindexa los inputs "Proveedores[i].xxx" y también el data-index de cada <tr>
+        // para que queden secuenciales (0,1,2,...) sin huecos.
+        function reindexarFilas() {
+            const filas = document.querySelectorAll('#bodyProveedores tr:not(#filaVacia)');
+            filas.forEach((fila, i) => {
+                fila.setAttribute('data-index', i);
+                fila.querySelectorAll('input[name^="Proveedores["]').forEach(input => {
+                    input.name = input.name.replace(/Proveedores\[\d+\]/, `Proveedores[${i}]`);
+                });
+            });
+            contadorProveedores = filas.length;
+        }
+
+        function limpiarModal() {
+            document.getElementById('modalEditIndex').value = '';
+            document.getElementById('modalEditPk').value = '0';
+            document.getElementById('modalSelectProveedor').value = '';
+            document.getElementById('modalClaveProd').value = '';
+            document.getElementById('modalCosto').value = '';
+            document.getElementById('modalDescripcionProveedor').value = '';
+            document.getElementById('modalProveedorTitulo').textContent = 'Agregar Proveedor';
+            document.getElementById('btnGuardarProveedor').textContent = 'Agregar a la lista';
+        }
+
+        // Botón "Agregar Proveedor" -> abre modal en modo alta
+        document.getElementById('btnAbrirModalAgregar').addEventListener('click', function () {
+            limpiarModal();
+        });
+
+        // Cambia la descripción precargada cuando el usuario elige un proveedor distinto
+        document.getElementById('modalSelectProveedor').addEventListener('change', function () {
+            const opt = this.options[this.selectedIndex];
+            document.getElementById('modalDescripcionProveedor').value = opt.getAttribute('data-descripcion') || '';
+        });
+
+        // Icono ✏️ de cada fila -> abre modal en modo edición, precargado
+        document.getElementById('bodyProveedores').addEventListener('click', function (e) {
+            if (e.target.classList.contains('btn-editar-prov')) {
+                e.preventDefault();
+                const fila = e.target.closest('tr');
+
+                document.getElementById('modalEditIndex').value = fila.getAttribute('data-index');
+                document.getElementById('modalEditPk').value = fila.getAttribute('data-pk');
+                document.getElementById('modalSelectProveedor').value = fila.getAttribute('data-idproveedor');
+                document.getElementById('modalClaveProd').value = fila.getAttribute('data-clave');
+                document.getElementById('modalCosto').value = fila.getAttribute('data-costo');
+                document.getElementById('modalDescripcionProveedor').value = fila.getAttribute('data-descripcionproveedor') || '';
+
+                document.getElementById('modalProveedorTitulo').textContent = 'Editar Proveedor';
+                document.getElementById('btnGuardarProveedor').textContent = 'Actualizar';
+            }
+        });
+
+        document.getElementById('btnGuardarProveedor').addEventListener('click', async function () {
+            const select = document.getElementById('modalSelectProveedor');
+            const idProveedor = select.value;
+            const nombreProveedor = select.options[select.selectedIndex].text;
+            const descripcion = document.getElementById('modalDescripcionProveedor').value.trim();
+            const clave = document.getElementById('modalClaveProd').value.trim();
+            const costo = document.getElementById('modalCosto').value.trim();
+
+            if (!idProveedor || !clave || !costo) {
+                alert('Completa todos los campos.');
+                return;
+            }
+
+            // Guarda la descripción directo en el catálogo de Proveedor (afecta a todos los productos)
+            try {
+                const resp = await fetch('/Producto/ActualizarDescripcionProveedor', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `idProveedor=${encodeURIComponent(idProveedor)}&descripcion=${encodeURIComponent(descripcion)}`
+                });
+                if (!resp.ok) throw new Error('Error al actualizar descripción');
+            } catch (err) {
+                alert('No se pudo guardar la descripción del proveedor. Intenta de nuevo.');
+                return;
+            }
+
+            // Refleja el cambio en el <option> del select por si se reutiliza sin recargar la página
+            select.options[select.selectedIndex].setAttribute('data-descripcion', descripcion);
+
+            const editIndex = document.getElementById('modalEditIndex').value;
+            const editPk = document.getElementById('modalEditPk').value;
+
+            if (editIndex !== '') {
+                // ----- MODO EDICIÓN: actualiza la fila existente -----
+                const fila = document.querySelector(`#bodyProveedores tr[data-index="${editIndex}"]`);
+
+                fila.setAttribute('data-idproveedor', idProveedor);
+                fila.setAttribute('data-nombreproveedor', nombreProveedor);
+                fila.setAttribute('data-descripcionproveedor', descripcion);
+                fila.setAttribute('data-clave', clave);
+                fila.setAttribute('data-costo', costo);
+
+                fila.innerHTML = `
+                    <td><a href="#" class="text-primary btn-editar-prov" data-bs-toggle="modal" data-bs-target="#modalProveedor">✏️</a></td>
+                    <td>
+                        ${nombreProveedor}
+                        <input type="hidden" name="Proveedores[${editIndex}].PK_iProductoProveedor" value="${editPk}" />
+                        <input type="hidden" name="Proveedores[${editIndex}].FK_iProveedor" value="${idProveedor}" />
+                        <input type="hidden" name="Proveedores[${editIndex}].s_NombreProveedor" value="${nombreProveedor}" />
+                    </td>
+                    <td class="text-muted small">${descripcion}</td>
+                    <td>
+                        ${clave}
+                        <input type="hidden" name="Proveedores[${editIndex}].s_ClaveProveedor" value="${clave}" />
+                    </td>
+                    <td>
+                        $${parseFloat(costo).toFixed(2)}
+                        <input type="hidden" name="Proveedores[${editIndex}].d_Costo" value="${costo}" />
+                    </td>
+                    <td><a href="#" class="text-danger btn-eliminar-prov">✘</a></td>`;
+            } else {
+                // ----- MODO ALTA: agrega una fila nueva -----
+                const filaVacia = document.getElementById('filaVacia');
+                if (filaVacia) filaVacia.remove();
+
+                const i = contadorProveedores;
+                const filaHtml = `
+                    <tr data-index="${i}" data-pk="0" data-idproveedor="${idProveedor}"
+                        data-nombreproveedor="${nombreProveedor}" data-descripcionproveedor="${descripcion}"
+                        data-clave="${clave}" data-costo="${costo}">
+                        <td><a href="#" class="text-primary btn-editar-prov" data-bs-toggle="modal" data-bs-target="#modalProveedor">✏️</a></td>
+                        <td>
+                            ${nombreProveedor}
+                            <input type="hidden" name="Proveedores[${i}].PK_iProductoProveedor" value="0" />
+                            <input type="hidden" name="Proveedores[${i}].FK_iProveedor" value="${idProveedor}" />
+                            <input type="hidden" name="Proveedores[${i}].s_NombreProveedor" value="${nombreProveedor}" />
+                        </td>
+                        <td class="text-muted small">${descripcion}</td>
+                        <td>
+                            ${clave}
+                            <input type="hidden" name="Proveedores[${i}].s_ClaveProveedor" value="${clave}" />
+                        </td>
+                        <td>
+                            $${parseFloat(costo).toFixed(2)}
+                            <input type="hidden" name="Proveedores[${i}].d_Costo" value="${costo}" />
+                        </td>
+                        <td><a href="#" class="text-danger btn-eliminar-prov">✘</a></td>
+                    </tr>`;
+
+                document.getElementById('bodyProveedores').insertAdjacentHTML('beforeend', filaHtml);
+                reindexarFilas();
+            }
+
+            limpiarModal();
+            bootstrap.Modal.getInstance(document.getElementById('modalProveedor')).hide();
+        });
+
+        document.getElementById('bodyProveedores').addEventListener('click', function (e) {
+            if (e.target.classList.contains('btn-eliminar-prov')) {
+                e.preventDefault();
+                e.target.closest('tr').remove();
+
+                if (document.getElementById('bodyProveedores').rows.length === 0) {
+                    document.getElementById('bodyProveedores').innerHTML =
+                        '<tr id="filaVacia"><td colspan="6" class="text-center text-muted">Sin proveedores agregados</td></tr>';
+                }
+                reindexarFilas();
+            }
+        });
+    </script>
+}
